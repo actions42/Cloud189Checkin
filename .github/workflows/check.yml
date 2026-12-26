@@ -1,0 +1,33 @@
+name: 定期空测试
+
+on:
+  schedule:
+    # 每月 1 日和 16 日 00:00 UTC 触发，两次提交间隔约 15 天
+    - cron: '0 0 1,16 * *'
+  # 允许在 Actions 页面手动触发，便于测试
+  workflow_dispatch:
+
+permissions:
+  contents: write  # 需要写权限才能推送提交
+
+jobs:
+  empty-commit:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 检出仓库
+        uses: actions/checkout@v4
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          fetch-depth: 0
+
+      - name: 配置 Git 用户信息
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: 创建空提交并推送
+        run: |
+          git commit --allow-empty -m "chore: 自动空提交 ($(date -u '+%Y-%m-%d'))"
+          git pull --rebase origin "${GITHUB_REF_NAME}" || true
+          git push origin "HEAD:${GITHUB_REF_NAME}"
